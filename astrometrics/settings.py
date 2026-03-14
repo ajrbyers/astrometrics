@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 
+import structlog
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,7 +22,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-7)quvmg#txg+_pg87x7&ulbcuj#@%5f=7@etu_zx2d1-!8)ylj'
+SECRET_KEY = (
+    "django-insecure-7)quvmg#txg+_pg87x7&ulbcuj#@%5f=7@etu_zx2d1-!8)ylj"
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -31,65 +35,74 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-
+    # modeltranslation must precede django.contrib.admin
+    "modeltranslation",
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
     # PostgreSQL specific features (REQUIRED for full-text search)
-    'django.contrib.postgres',
-
-    # Journal search app
-    'journals',
+    "django.contrib.postgres",
+    # Third-party
+    "django_extensions",
+    "django_structlog",
+    "tinymce",
+    # Project apps
+    "journals",
+    "cms",
+    "manager",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django_structlog.middlewares.RequestMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'astrometrics.urls'
+ROOT_URLCONF = "astrometrics.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'astrometrics.wsgi.application'
+WSGI_APPLICATION = "astrometrics.wsgi.application"
 
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'astrometrics',
-        'USER': 'ajrbyers',
-        'PASSWORD': 'legosword',
-        'HOST': 'localhost',
-        'PORT': '5432',
-        'CONN_MAX_AGE': 600,  # Connection pooling - keep connections alive for 10 minutes
-        'OPTIONS': {
-            'connect_timeout': 10,
-            'options': '-c statement_timeout=30000',  # 30 second query timeout
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": "astrometrics",
+        "USER": "ajrbyers",
+        "PASSWORD": "legosword",
+        "HOST": "localhost",
+        "PORT": "5432",
+        # Keep connections alive for 10 minutes
+        "CONN_MAX_AGE": 600,
+        "OPTIONS": {
+            "connect_timeout": 10,
+            "options": "-c statement_timeout=30000",  # 30 second query timeout
         },
     }
 }
@@ -97,28 +110,30 @@ DATABASES = {
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
+_VALIDATORS_PREFIX = "django.contrib.auth.password_validation"
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
+    {"NAME": f"{_VALIDATORS_PREFIX}.UserAttributeSimilarityValidator"},
+    {"NAME": f"{_VALIDATORS_PREFIX}.MinimumLengthValidator"},
+    {"NAME": f"{_VALIDATORS_PREFIX}.CommonPasswordValidator"},
+    {"NAME": f"{_VALIDATORS_PREFIX}.NumericPasswordValidator"},
 ]
 
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en"
 
-TIME_ZONE = 'UTC'
+LANGUAGES = [
+    ("en", "English"),
+    ("fr", "French"),
+    ("de", "German"),
+    ("es", "Spanish"),
+]
+
+MODELTRANSLATION_DEFAULT_LANGUAGE = "en"
+
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
@@ -129,29 +144,165 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
 # Static files (CSS, JavaScript, Images)
-STATIC_URL = '/static/'  # Add the leading slash!
+STATIC_URL = "/static/"  # Add the leading slash!
 
 # For production - where collectstatic puts files
-STATIC_ROOT = BASE_DIR / 'staticfiles'  # Change this!
+STATIC_ROOT = BASE_DIR / "staticfiles"  # Change this!
 
 # For development - where your source files are
 STATICFILES_DIRS = [
-    BASE_DIR / 'static',  # Add this line!
+    BASE_DIR / "static",  # Add this line!
 ]
 
 # Media files (user uploads)
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-
-
-# Media files (user uploads)
-MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 PAGINATE_BY = 25
+
+# TinyMCE rich-text editor
+# Toolbar is scoped to match the Bleach allowlist in cms/models.py so
+# editors don't see buttons whose output will be stripped on save.
+# valid_elements is intentionally omitted — restricting it collapses
+# pasted content (Word wraps everything in divs/spans that aren't in the
+# schema). Bleach handles final sanitisation on save instead.
+TINYMCE_DEFAULT_CONFIG = {
+    "height": 500,
+    "menubar": False,
+    "plugins": "lists link image table code fullscreen wordcount",
+    "toolbar": (
+        "undo redo | blocks | "
+        "bold italic underline | "
+        "link image | "
+        "bullist numlist | "
+        "blockquote hr | "
+        "table | "
+        "sub sup | "
+        "code | fullscreen"
+    ),
+    # Content CSS: load the site's own fonts and styles so the editor
+    # previews content as it will appear on the front end.
+    "content_css": [
+        "https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,200;1,300;1,400;1,500;1,600;1,700;1,800&display=swap",
+        "/static/css/normalize.min.css",
+        "/static/css/font.css",
+        "/static/css/app.css",
+    ],
+    # Paste cleanup — setup is eval'd into a real JS function by
+    # django-tinymce's init_tinymce.js. DOM-based so we can surgically
+    # strip junk without destroying semantic structure.
+    "setup": """function(editor) {
+  var BLOCK_TAGS = ['P','H1','H2','H3','H4','H5','H6','LI','UL','OL',
+                    'BLOCKQUOTE','TABLE','THEAD','TBODY','TR','TD','TH'];
+  var JUNK_ATTRS = ['id','dir','aria-level','role','lang','class'];
+  var KEEP_STYLE_RE = /^(font-weight|font-style|text-decoration)$/i;
+
+  function cleanEl(el) {
+    JUNK_ATTRS.forEach(function(a) { el.removeAttribute(a); });
+    if (BLOCK_TAGS.indexOf(el.tagName) !== -1) {
+      el.removeAttribute('style');
+    } else {
+      var raw = el.getAttribute('style') || '';
+      var kept = raw.split(';').filter(function(rule) {
+        var prop = (rule.split(':')[0] || '').trim();
+        return prop && KEEP_STYLE_RE.test(prop);
+      }).join(';');
+      kept ? el.setAttribute('style', kept) : el.removeAttribute('style');
+    }
+  }
+
+  editor.on('PastePreProcess', function(evt) {
+    var d = document.createElement('div');
+    d.innerHTML = evt.content;
+    d.querySelectorAll('font').forEach(function(el) {
+      var frag = document.createDocumentFragment();
+      while (el.firstChild) frag.appendChild(el.firstChild);
+      if (el.parentNode) el.parentNode.replaceChild(frag, el);
+    });
+    d.querySelectorAll('*').forEach(cleanEl);
+    evt.content = d.innerHTML;
+  });
+}""",
+    # Image upload
+    "images_upload_url": "/manager/cms/image-upload/",
+    "images_upload_credentials": True,
+    "automatic_uploads": True,
+    "file_picker_types": "image",
+    "image_caption": False,
+}
+
+# Logging configuration
+
+_common_processors = [
+    structlog.contextvars.merge_contextvars,
+    structlog.stdlib.add_logger_name,
+    structlog.stdlib.add_log_level,
+    structlog.stdlib.PositionalArgumentsFormatter(),
+    structlog.processors.TimeStamper(fmt="iso"),
+    structlog.processors.StackInfoRenderer(),
+    structlog.processors.UnicodeDecoder(),
+]
+
+_renderer = (
+    structlog.dev.ConsoleRenderer()
+    if DEBUG
+    else structlog.processors.JSONRenderer()
+)
+
+structlog.configure(
+    processors=[
+        structlog.stdlib.filter_by_level,
+        *_common_processors,
+        structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
+    ],
+    logger_factory=structlog.stdlib.LoggerFactory(),
+    wrapper_class=structlog.stdlib.BoundLogger,
+    cache_logger_on_first_use=True,
+)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "structured": {
+            "()": structlog.stdlib.ProcessorFormatter,
+            "processors": [
+                structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+                _renderer,
+            ],
+            "foreign_pre_chain": _common_processors,
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "structured",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "DEBUG" if DEBUG else "INFO",
+    },
+    "loggers": {
+        "django": {
+            "level": "INFO",
+        },
+        "django.server": {
+            "level": "WARNING",
+        },
+        "django_structlog": {
+            "level": "INFO",
+        },
+        "werkzeug": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
